@@ -3,7 +3,7 @@ function App() {
     <div className="left-sidebar"> Left
       <i className="fa-brands fa-x-twitter"></i>
     </div>
-    <div className="centre-feed"> Center
+    <div className="center-feed"> Center
     </div>
     <div className= "right-sidebar"> Right
     </div>
