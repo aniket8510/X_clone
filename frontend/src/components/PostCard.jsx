@@ -53,7 +53,7 @@ const PostCard = ({post, onLike, onRepost, onBookmark, onDelete, replyCount=0}) 
                {post.reposts.includes(currentUser._id) && <button type="button" onClick={(e)=>{ e.stopPropagation(); onRepost(post._id);}} style ={{color:'#00BA7C'}}>Repost {post.reposts.length}</button> }
                {!post.reposts.includes(currentUser._id) && <button type="button" onClick={(e)=>{ e.stopPropagation(); onRepost(post._id);}}>Repost {post.reposts.length}</button> }
                {post.likes.includes(currentUser._id) && <button type="button" onClick={(e)=> {e.stopPropagation(); onLike(post._id)}} style={{color: '#F91880'}} >Like {post.likes.length}</button>}
-               {!post.likes.includes(currentUser._id) && <button type="button" onClick={(e)=> {e.stopPropagation(); onLike(post._id)}}>Like {post.like.length}</button>}
+               {!post.likes.includes(currentUser._id) && <button type="button" onClick={(e)=> {e.stopPropagation(); onLike(post._id)}}>Like {post.likes.length}</button>}
                <span>
                  Views {post.views}
                </span>
