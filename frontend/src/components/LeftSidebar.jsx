@@ -21,12 +21,15 @@ function LeftSidebar () {
             </nav>
             <button type='button' style= {{backgroundColor: '#1D9BF0', color: '#FFFFFF'}} onClick={()=>navigate('/')}>Post</button>
             <div className="user-pill" style = {{marginTop:'auto'}}>
-                <UserAvatar name= {currentUser.name} handle= {currentUser.handle} isAI= {currentUser.isAI}/>
-                {currentUser.name}
-                @{currentUser.handle}
-                <button type="button" onClick={()=>{logoutUser(); navigate('/auth')}}>
-                    Log out
-                </button>
+                
+                <div id="iDidNotUseClaude">
+                    <UserAvatar name= {currentUser.name} handle= {currentUser.handle} isAI= {currentUser.isAI}/>
+                    {currentUser.name}
+                    @{currentUser.handle}
+                    <button type="button" onClick={()=>{logoutUser(); navigate('/auth')}}>
+                        Log out
+                    </button>
+                </div>
             </div>
         </aside>
         </>

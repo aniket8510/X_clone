@@ -54,11 +54,11 @@ function ExplorePage() {
           {MOCK_TRENDS.map((trend) => (
             <div
               key={trend.tag}
-              onClick={() => setSearchParams({ q: trend.tag })}
-            >
-              <span>{trend.category}</span>
-              <strong>{trend.tag}</strong>
-              <span>{trend.count} posts</span>
+              onClick={() => setSearchParams({ q: trend.tag })} id="trends">
+            
+              <span>{trend.category}  </span>
+              <strong>{trend.tag}   </strong>
+              <span>{trend.count}  posts</span>
             </div>
           ))}
         </div>

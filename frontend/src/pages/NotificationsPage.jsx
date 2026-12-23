@@ -40,7 +40,7 @@ function NotificationsPage() {
     }
 
     else {     
-        return (<div> <h2>Notifications</h2> {
+        return (<div id="notify"> <h2>Notifications</h2> {
          filtered_notifications.map((n)=> {
             const actor = users.find((u)=> u._id===n.actor);
 
