@@ -1,0 +1,109 @@
+import { useState } from "react";
+import { useParams } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import UserAvatar from "../components/UserAvatar";
+import PostCard from "../components/PostCard";
+
+function ProfilePage() {
+
+    const{handle} = useParams();
+    const {users,setUsers,posts,currentUser,updateCurrentUser,togglePostField,deletePost} = useAuth();
+
+    const [activeTab,setActiveTab] = useState('posts');
+    const [editing,setEditing] = useState(false);
+    const [editname,setEditName] = useState('');
+    const [editbio,setEditBio] = useState('');
+
+    const profile_user= users.find((u)=>u.handle.toLowerCase()===handle.toLowerCase());
+
+    if(!profile_user) {
+        return <p> User not Found</p>
+    }
+
+    const is_own= profile_user._id===currentUser._id;
+    const is_following = currentUser.following.includes(profile_user._id);
+
+    const handleToggleFollow = () => {
+        const new_following = is_following? currentUser.following.filter((id)=> id!== profile_user._id) : [...currentUser.following, profile_user._id];
+        updateCurrentUser({...currentUser,
+            following: new_following
+        })
+
+        setUsers((prev)=> prev.map((u)=>
+            u._id!==profile_user._id? u : { ...u, followers: is_following?
+                u.followers.filter((id)=>id!==currentUser._id) :
+                [...u.followers, currentUser._id]
+            }
+        ));
+    }
+    
+    const handleSaveProfile = (e) => {
+        e.preventDefault();
+
+        if(!editname.trim()) {
+            return;
+        }
+
+        updateCurrentUser({...currentUser, name: editname.trim(), bio: editbio.trim()});
+        setEditing(false);
+
+    }
+
+    const user_posts = posts.filter((p) => p.author === profile_user._id && p.parentPostId === null);
+    const user_replies = posts.filter((p) => p.author === profile_user._id && p.parentPostId !== null);
+    const user_likes = posts.filter((p) => p.likes.includes(profile_user._id));
+
+    let shown_posts = user_posts;
+
+    if(activeTab==='replies')
+        shown_posts= user_replies;
+    else if(activeTab==='likes') 
+        shown_posts= user_likes;
+
+    return (
+        <div>
+        <UserAvatar size={72} name={profile_user.name} handle={profile_user.handle} isAI={profile_user.isAI} />
+        <span>{profile_user.name}</span>
+        <span>@{profile_user.handle}</span>
+        <span> {profile_user.bio}</span>
+        <span>{new Date(profile_user.createdAt).toLocaleDateString()}</span>
+        <span>{profile_user.following.length} Following </span>
+        <span>{profile_user.followers.length} Followers </span>
+            {is_own && <button type = "button" onClick={() => { setEditName(profile_user.name); 
+                setEditBio(profile_user.bio); 
+                setEditing(true); }}> Edit Profile
+            </button>}
+            {!is_own && <button type="button" onClick={handleToggleFollow}>{is_following ? 'Following' : 'Follow'}</button>}
+            {editing && (<form onSubmit={handleSaveProfile}>
+                <input type="text" value={editname} onChange={(e)=>setEditName(e.target.value)} placeholder="Display name"/>
+                <textarea type="text" value={editbio} onChange={(e)=>setEditBio(e.target.value)} placeholder="Bio"/>
+                <button type = "submit">Submit</button>
+                <button type = "button" onClick={()=> setEditing(false)}>Cancel</button>
+            </form>)}
+             <div style={{display:'flex', borderBottom: ' 1px solid #EFF3F4' }}>
+                <button type= "button" onClick={()=>setActiveTab('posts')}style={{ flex: 1, border: 'none', background: 'transparent',
+                     padding: '14px', fontWeight: activeTab === 'posts' ? 'bold' : 'normal', 
+                     borderBottom: activeTab === 'posts' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
+                    Posts
+                </button>
+                <button type= "button" onClick={()=>setActiveTab('replies')}style={{ flex: 1, border: 'none', background: 'transparent',
+                     padding: '14px', fontWeight: activeTab === 'replies' ? 'bold' : 'normal', 
+                     borderBottom: activeTab === 'replies' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
+                    Replies
+                </button>
+                <button type= "button" onClick={()=>setActiveTab('likes')}style={{ flex: 1, border: 'none', background: 'transparent',
+                     padding: '14px', fontWeight: activeTab === 'likes' ? 'bold' : 'normal', 
+                     borderBottom: activeTab === 'following' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
+                    Likes
+                </button>
+                </div>
+                {shown_posts.length === 0 && <p>Nothing here yet.</p>} 
+                {shown_posts.map((post) => 
+                    (<PostCard key={post._id} post={post} replyCount={posts.filter((r) => r.parentPostId === post._id).length} onLike={(id) => 
+                    togglePostField(id, 'likes')} onRepost={(id) => togglePostField(id, 'reposts')} onBookmark={(id) => togglePostField(id, 'bookmarks')} 
+                    onDelete={deletePost} />))}
+        </div>
+    );
+}
+
+export default ProfilePage;
