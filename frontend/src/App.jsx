@@ -5,6 +5,9 @@ import AuthPage from './pages/AuthPage';
 import OnboardingPage from "./pages/OnboardingPage";
 import Layout from "./components/Layout";
 import HomePage from "./pages/HomePage";
+import GrokPage from "./pages/GrokPage";
+import BookmarksPage from "./pages/BookmarksPage"; 
+import NotificationsPage from "./pages/NotificationsPage";
 
 function App() {
   return <AuthProvider>
@@ -12,6 +15,9 @@ function App() {
       <Route path='/auth' element = {<AuthPage/>}/> 
       <Route path='/onboarding' element = {<ProtectedRoute requireOnboarded={false}> <OnboardingPage/></ProtectedRoute>} /> 
       <Route path='/' element = {<ProtectedRoute><Layout> <HomePage/> </Layout></ProtectedRoute>}/> 
+      <Route path='/bookmarks' element = {<ProtectedRoute><Layout> <BookmarksPage/> </Layout></ProtectedRoute>}/>
+      <Route path='/notifications' element = {<ProtectedRoute><Layout> <NotificationsPage/> </Layout></ProtectedRoute>}/>
+      <Route path='/grok' element = {<ProtectedRoute><Layout> <GrokPage/> </Layout></ProtectedRoute>}/>   
       <Route path='*' element = {<Navigate to="/" replace />} />
     </Routes>
   </AuthProvider>

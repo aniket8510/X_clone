@@ -44,6 +44,24 @@ export const AuthProvider =  ({children}) => {
         setUsers ((prev)=>prev.map((u) => (u._id===updatedUser._id ? updatedUser: u)));
     }
 
+    function togglePostField(postId, field) {
+        setPosts((prev)=> prev.map((p)=> {
+            if(p._id!==postId)
+                return p;
+            else {
+                const alreadyIn= p[field].includes(currentUser._id);
+                const updated= alreadyIn? p[field].filter((id)=> id!==currentUser._id) : [...p[field], currentUser._id];
+                return {
+                    ...p,[field]: updated
+                };
+            }
+        }))
+    }
+
+    function deletePost(postId) {
+        setPosts((prev)=>prev.filter((p)=>p._id!==postId));
+    }
+
     const value= {
         currentUser,
         users,
@@ -55,6 +73,8 @@ export const AuthProvider =  ({children}) => {
         loginUser,
         logoutUser,
         updateCurrentUser,
+        deletePost,
+        togglePostField,
     }
 
     return <AuthContext.Provider value = {value}> {children} </AuthContext.Provider>
