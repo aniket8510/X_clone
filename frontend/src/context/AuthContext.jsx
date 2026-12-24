@@ -1,5 +1,6 @@
 import { useContext, createContext, useState, useEffect } from "react";
 import {MOCK_USERS, MOCK_POSTS, MOCK_NOTIFICATIONS} from '../data/mockData';
+import api from '../services/api';
 
 const AuthContext= createContext(null);
 
@@ -22,6 +23,21 @@ export const AuthProvider =  ({children}) => {
 );
 
     useEffect(()=> {
+        if(!localStorage.getItem('x_user')) return;
+        api.getMe()
+            .then((u)=> {
+                localStorage.setItem('x_user',JSON.stringify(u));
+                setCurrentUser(u);
+            })
+            .catch((err)=> {
+                if(err.status===401) {
+                    localStorage.removeItem('x_user');
+                    setCurrentUser(null);
+                }
+            });
+    }, [])
+
+    useEffect(()=> {
         if(currentUser) {
             localStorage.setItem('x_user',JSON.stringify(currentUser));
         }
@@ -32,14 +48,17 @@ export const AuthProvider =  ({children}) => {
     , [currentUser])
 
     const loginUser = (userObj) => {
+        localStorage.setItem('x_user',JSON.stringify(userObj));
         setCurrentUser(userObj);
     }
 
     const logoutUser = () => {
+        localStorage.removeItem('x_user');
         setCurrentUser(null);
     }
 
     const updateCurrentUser= (updatedUser) => {
+        localStorage.setItem('x_user',JSON.stringify(updatedUser));
         setCurrentUser(updatedUser);
         setUsers ((prev)=>prev.map((u) => (u._id===updatedUser._id ? updatedUser: u)));
     }

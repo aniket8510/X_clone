@@ -1,39 +1,46 @@
+import { useEffect, useState } from "react";
 import PostComposer from "../components/PostComposer";
-import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
 import PostCard from "../components/PostCard";
+import api from "../services/api";
 
 function GrokPage () {
-    
-    const {posts, currentUser, setPosts, togglePostField, deletePost} = useAuth();
-    const navigate= useNavigate();
+    const navigate = useNavigate();
+    const [aiPosts, setAiPosts] = useState([]);
 
-    const handleAsk = (text) => {
+    useEffect(() => {
+        api.getFeed('ai')
+            .then(setAiPosts)
+            .catch(() => {});
+    }, []);
 
-        const hashTags= text.match(/#([a-zA-Z0-9_]+)/g) || [];
-        const cleanedHashTags= hashTags.map((t)=>t.slice(1).toLowerCase())
-        const mentions= text.match(/@([a-zA-Z0-9_]+)/g) || [];
-        const cleanedMentions= mentions.map((m)=>m.slice(1).toLowerCase());
-
-        const new_post = {
-            _id: 'p_' + Date.now(),
-            author: currentUser._id,
-            content: text,
-            parentPostId: null,
-            repostOf: null,
-            likes : [],
-            reposts: [],
-            bookmarks: [],
-            views: 0,
-            aiMeta: null,
-            createdAt: new Date().toISOString(),
-            hashtags: cleanedHashTags,
-            mentions: cleanedMentions,
-        };
-        
-        setPosts((prev)=>[new_post,...prev]);
+    const handleAsk = async (text) => {
+        const new_post = await api.createPost({ content: text });
         navigate('/post/' + new_post._id);
-    } 
+    };
+
+    const handleToggle = async (postId, field) => {
+        try {
+            let updated;
+            if (field === 'likes') updated = await api.toggleLike(postId);
+            else if (field === 'reposts') updated = await api.toggleRepost(postId);
+            else if (field === 'bookmarks') updated = await api.toggleBookmark(postId);
+            if (updated) {
+                setAiPosts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
+            }
+        } catch {
+            return;
+        }
+    };
+
+    const handleDelete = async (postId) => {
+        try {
+            await api.deletePost(postId);
+            setAiPosts((prev) => prev.filter((p) => p._id !== postId));
+        } catch {
+            return;
+        }
+    };
 
     return (
         <div>
@@ -41,11 +48,17 @@ function GrokPage () {
                 Grok
             </h1>
             <PostComposer placeholder="Ask @grok, @gemini, @groq or @openrouter" onPostSubmit={handleAsk}/>
-            {posts.filter((p)=>p.aiMeta!==null).map((post)=>(<PostCard key={post._id} post={post} replyCount={posts.filter((r) => r.parentPostId === post._id).length} 
-                onLike={(id) => togglePostField(id, 'likes')} 
-                onRepost={(id) => togglePostField(id, 'reposts')} onBookmark={(id) => togglePostField(id, 'bookmarks')} 
-                onDelete={deletePost} />)
-            ) }
+            {aiPosts.length === 0 && <p>Tag @grok, @gemini, @groq, or @openrouter in any post to ask an AI.</p>}
+            {aiPosts.map((post) => (
+                <PostCard
+                    key={post._id}
+                    post={post}
+                    onLike={(id) => handleToggle(id, 'likes')}
+                    onRepost={(id) => handleToggle(id, 'reposts')}
+                    onBookmark={(id) => handleToggle(id, 'bookmarks')}
+                    onDelete={handleDelete}
+                />
+            ))}
         </div>
     );
 }

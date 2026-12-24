@@ -1,7 +1,7 @@
 const {users,hashPassword,makeId, toSafeUser} = require('../data/store');
 
 function signup (req,res) {
-    const {username, password} = req.body;
+    const {username, password} = req.body || {};
 
     const clean= (username|| '').trim();
 
@@ -10,7 +10,7 @@ function signup (req,res) {
     }
 
     else {
-        const do_we_have_user = users.some((u)=>u.username.toLowerCase()===clean.toLowerCase());
+        const do_we_have_user = users.some((u)=>u.username.toLowerCase()===clean.toLowerCase() || u.handle.toLowerCase()===clean.toLowerCase());
 
         if(do_we_have_user) {
             return res.status(409).json({message:'Username already taken'});

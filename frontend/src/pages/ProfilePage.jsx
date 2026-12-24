@@ -1,57 +1,115 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import UserAvatar from "../components/UserAvatar";
 import PostCard from "../components/PostCard";
+import api from "../services/api";
 
 function ProfilePage() {
 
     const{handle} = useParams();
-    const {users,setUsers,posts,currentUser,updateCurrentUser,togglePostField,deletePost} = useAuth();
+    const {currentUser,updateCurrentUser} = useAuth();
 
     const [activeTab,setActiveTab] = useState('posts');
     const [editing,setEditing] = useState(false);
     const [editname,setEditName] = useState('');
     const [editbio,setEditBio] = useState('');
+    const [profile_user, setProfileUser] = useState(null);
+    const [user_posts, setUserPosts] = useState([]);
+    const [user_replies, setUserReplies] = useState([]);
+    const [user_likes, setUserLikes] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-    const profile_user= users.find((u)=>u.handle.toLowerCase()===handle.toLowerCase());
+    const loadProfile = () => {
+        api.getProfile(handle)
+            .then((d) => {
+                setProfileUser(d.user);
+                setUserPosts(d.posts);
+                setUserReplies(d.replies);
+                setUserLikes(d.likes);
+            })
+            .catch(() => setProfileUser(null));
+    };
+
+    useEffect(() => {
+        async function fetchProfile() {
+            setLoading(true);
+            try {
+                const d = await api.getProfile(handle);
+                setProfileUser(d.user);
+                setUserPosts(d.posts);
+                setUserReplies(d.replies);
+                setUserLikes(d.likes);
+            } catch {
+                setProfileUser(null);
+            } finally {
+                setLoading(false);
+            }
+        }
+        fetchProfile();
+    }, [handle]);
+
+    if(loading) {
+        return <p>Loading...</p>;
+    }
 
     if(!profile_user) {
         return <p> User not Found</p>
     }
 
-    const is_own= profile_user._id===currentUser._id;
-    const is_following = currentUser.following.includes(profile_user._id);
+    const is_own= profile_user._id===currentUser?._id;
+    const is_following = (currentUser?.following || []).includes(profile_user._id);
 
-    const handleToggleFollow = () => {
-        const new_following = is_following? currentUser.following.filter((id)=> id!== profile_user._id) : [...currentUser.following, profile_user._id];
-        updateCurrentUser({...currentUser,
-            following: new_following
-        })
-
-        setUsers((prev)=> prev.map((u)=>
-            u._id!==profile_user._id? u : { ...u, followers: is_following?
-                u.followers.filter((id)=>id!==currentUser._id) :
-                [...u.followers, currentUser._id]
-            }
-        ));
+    const handleToggleFollow = async () => {
+        try {
+            const d = await api.toggleFollow(profile_user._id);
+            updateCurrentUser(d.user);
+            setProfileUser(d.target);
+        } catch {
+            return;
+        }
     }
     
-    const handleSaveProfile = (e) => {
+    const handleSaveProfile = async (e) => {
         e.preventDefault();
 
         if(!editname.trim()) {
             return;
         }
 
-        updateCurrentUser({...currentUser, name: editname.trim(), bio: editbio.trim()});
-        setEditing(false);
+        try {
+            const updated = await api.updateProfile({ name: editname.trim(), bio: editbio.trim() });
+            updateCurrentUser(updated);
+            setProfileUser(updated);
+            setEditing(false);
+            loadProfile();
+        } catch {
+            return;
+        }
 
     }
 
-    const user_posts = posts.filter((p) => p.author === profile_user._id && p.parentPostId === null);
-    const user_replies = posts.filter((p) => p.author === profile_user._id && p.parentPostId !== null);
-    const user_likes = posts.filter((p) => p.likes.includes(profile_user._id));
+    const handleTogglePost = async (postId, field) => {
+        try {
+            let updated;
+            if (field === 'likes') updated = await api.toggleLike(postId);
+            else if (field === 'reposts') updated = await api.toggleRepost(postId);
+            else if (field === 'bookmarks') updated = await api.toggleBookmark(postId);
+            if (!updated) return;
+            loadProfile();
+        } catch {
+            return;
+        }
+    };
+
+    const handleDeletePost = async (postId) => {
+        try {
+            await api.deletePost(postId);
+            loadProfile();
+        } catch {
+            return;
+        }
+    };
 
     let shown_posts = user_posts;
 
@@ -76,7 +134,7 @@ function ProfilePage() {
             {!is_own && <button type="button" onClick={handleToggleFollow}>{is_following ? 'Following' : 'Follow'}</button>}
             {editing && (<form onSubmit={handleSaveProfile}>
                 <input type="text" value={editname} onChange={(e)=>setEditName(e.target.value)} placeholder="Display name"/>
-                <textarea type="text" value={editbio} onChange={(e)=>setEditBio(e.target.value)} placeholder="Bio"/>
+                <textarea value={editbio} onChange={(e)=>setEditBio(e.target.value)} placeholder="Bio"/>
                 <button type = "submit">Submit</button>
                 <button type = "button" onClick={()=> setEditing(false)}>Cancel</button>
             </form>)}
@@ -93,15 +151,15 @@ function ProfilePage() {
                 </button>
                 <button type= "button" onClick={()=>setActiveTab('likes')}style={{ flex: 1, border: 'none', background: 'transparent',
                      padding: '14px', fontWeight: activeTab === 'likes' ? 'bold' : 'normal', 
-                     borderBottom: activeTab === 'following' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
+                     borderBottom: activeTab === 'likes' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
                     Likes
                 </button>
                 </div>
                 {shown_posts.length === 0 && <p>Nothing here yet.</p>} 
                 {shown_posts.map((post) => 
-                    (<PostCard key={post._id} post={post} replyCount={posts.filter((r) => r.parentPostId === post._id).length} onLike={(id) => 
-                    togglePostField(id, 'likes')} onRepost={(id) => togglePostField(id, 'reposts')} onBookmark={(id) => togglePostField(id, 'bookmarks')} 
-                    onDelete={deletePost} />))}
+                    (<PostCard key={post._id} post={post} onLike={(id) => 
+                    handleTogglePost(id, 'likes')} onRepost={(id) => handleTogglePost(id, 'reposts')} onBookmark={(id) => handleTogglePost(id, 'bookmarks')} 
+                    onDelete={handleDeletePost} />))}
         </div>
     );
 }

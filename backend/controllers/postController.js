@@ -37,8 +37,11 @@ function getFeed(req,res) {
     
     let list= posts.filter((p)=>p.parentPostId===null);
 
-    if(req.query.tab==='following') {
-        list= list.filter((p)=>p.author===req.currentUser._id || req.currentUser.following.includes(p.author));
+    if(req.query.tab==='ai') {
+        list= posts.filter((p)=>p.aiMeta!==null || users.find((u)=>u._id===p.author)?.isAI);
+    }
+    else if(req.query.tab==='following') {
+        list= list.filter((p)=>p.author===req.currentUser._id || req.currentUser.following.includes(p.author) || p.reposts.some((id)=>id===req.currentUser._id || req.currentUser.following.includes(id)));
     }
 
         list.sort((a,b)=> new Date(b.createdAt)- new Date(a.createdAt));

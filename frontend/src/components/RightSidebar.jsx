@@ -1,10 +1,21 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import {MOCK_TRENDS, MOCK_NEWS} from '../data/mockData';
+import api from "../services/api";
 
 function RightSidebar() {
-    const navigate= useNavigate();
-    const[query,setQuery] = useState('');
+    const navigate = useNavigate();
+    const [query, setQuery] = useState('');
+    const [trends, setTrends] = useState([]);
+    const [news, setNews] = useState([]);
+
+    useEffect(() => {
+        api.getTrends()
+            .then((d) => {
+                setTrends(d.trends);
+                setNews(d.news);
+            })
+            .catch(() => {});
+    }, []);
 
     function handleSearch(e) {
         e.preventDefault();
@@ -21,7 +32,7 @@ function RightSidebar() {
                 <input type="text" placeholder="Search" value= {query} onChange={(e)=>setQuery(e.target.value)}/>
             </form>
             <div className="news">
-                {MOCK_NEWS.map((item)=> (
+                {news.map((item)=> (
                     <div key= {item._id} className="news-item">
                         <strong> {item.title} </strong> <p>{item.subtitle}</p>
                     </div>
@@ -29,7 +40,7 @@ function RightSidebar() {
                 )}
             </div>
             <div className= "trends">
-                {MOCK_TRENDS.map((trend)=> (
+                {trends.map((trend)=> (
                     <div key= {trend.tag} className="trend-item" onClick={()=>navigate('/explore?q='+encodeURIComponent(trend.tag))}>
                     <span> {trend.category} </span>
                     <strong> {trend.tag} </strong>

@@ -1,12 +1,10 @@
-import { useAuth } from "../context/AuthContext";
 import PostCard from "../components/PostCard";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { useState } from "react";
-import { MOCK_TRENDS } from "../data/mockData";
+import { useEffect, useState } from "react";
 import UserAvatar from "../components/UserAvatar";
+import api from "../services/api";
 
 function ExplorePage() {
-  const { posts, users, togglePostField, deletePost } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -14,10 +12,17 @@ function ExplorePage() {
 
   const [query, setQuery] = useState(q);
   const [prevQ, setprevQ] = useState(q);
+  const [trends, setTrends] = useState([]);
+  const [matchedUsers, setMatchedUsers] = useState([]);
+  const [matchedPosts, setMatchedPosts] = useState([]);
 
   if (q !== prevQ) {
     setprevQ(q);
     setQuery(q);
+    if (!q.trim().toLowerCase().replace(/^[@#]/, "")) {
+      setMatchedUsers([]);
+      setMatchedPosts([]);
+    }
   }
 
   const handleSearch = (e) => {
@@ -26,16 +31,45 @@ function ExplorePage() {
   };
 
   const clean = q.trim().toLowerCase().replace(/^[@#]/, "");
-  const matchedUsers = users.filter(
-    (u) =>
-      u.name.toLowerCase().includes(clean) ||
-      u.handle.toLowerCase().includes(clean) ||
-      u.bio.toLowerCase().includes(clean),
-  );
-  const matchedPosts = posts.filter(
-    (p) =>
-      p.content.toLowerCase().includes(clean) || p.hashtags.includes(clean),
-  );
+
+  useEffect(() => {
+    api.getTrends().then((d) => setTrends(d.trends)).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!clean) {
+      return;
+    }
+    api.searchAll(q)
+      .then((d) => {
+        setMatchedUsers(d.users);
+        setMatchedPosts(d.posts);
+      })
+      .catch(() => {});
+  }, [q, clean]);
+
+  const handleToggle = async (postId, field) => {
+    try {
+      let updated;
+      if (field === "likes") updated = await api.toggleLike(postId);
+      else if (field === "reposts") updated = await api.toggleRepost(postId);
+      else if (field === "bookmarks") updated = await api.toggleBookmark(postId);
+      if (updated) {
+        setMatchedPosts((prev) => prev.map((p) => (p._id === updated._id ? updated : p)));
+      }
+    } catch {
+      return;
+    }
+  };
+
+  const handleDelete = async (postId) => {
+    try {
+      await api.deletePost(postId);
+      setMatchedPosts((prev) => prev.filter((p) => p._id !== postId));
+    } catch {
+      return;
+    }
+  };
 
   if (!clean) {
     return (
@@ -51,7 +85,7 @@ function ExplorePage() {
             />
             <button type="submit">Search</button>
           </form>
-          {MOCK_TRENDS.map((trend) => (
+          {trends.map((trend) => (
             <div
               key={trend.tag}
               onClick={() => setSearchParams({ q: trend.tag })} id="trends">
@@ -90,7 +124,7 @@ function ExplorePage() {
                   onClick={() => navigate("/profile/" + u.handle)}
                 >
                   <UserAvatar name={u.name} handle={u.handle} isAI={u.isAI} />
-                  {u.name}@{u.handle}
+                  {u.name} @{u.handle}
                 </div>
               ))}
             </div>
@@ -102,13 +136,10 @@ function ExplorePage() {
                 <PostCard
                   key={post._id}
                   post={post}
-                  replyCount={
-                    posts.filter((r) => r.parentPostId === post._id).length
-                  }
-                  onLike={(id) => togglePostField(id, "likes")}
-                  onRepost={(id) => togglePostField(id, "reposts")}
-                  onBookmark={(id) => togglePostField(id, "bookmarks")}
-                  onDelete={deletePost}
+                  onLike={(id) => handleToggle(id, "likes")}
+                  onRepost={(id) => handleToggle(id, "reposts")}
+                  onBookmark={(id) => handleToggle(id, "bookmarks")}
+                  onDelete={handleDelete}
                 />
               ))}
             </div>

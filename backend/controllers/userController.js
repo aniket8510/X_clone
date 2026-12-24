@@ -64,9 +64,17 @@ function getProfile(req,res) {
            return res.status(404).json({message:'User not found'});
         }
         
+        const formatProfilePost = (p) => {
+            const post_author = users.find((u)=>u._id===p.author);
+            const reply_count = posts.filter((r)=>r.parentPostId===p._id).length;
+            return {...p, author: post_author ? toSafeUser(post_author) : null, reply_count};
+        };
+
+        const byNewest = (a,b) => new Date(b.createdAt) - new Date(a.createdAt);
+
         return res.json({ user: toSafeUser(found_user), posts: posts.filter((p) => 
-            p.author === found_user._id && p.parentPostId === null), replies: posts.filter((p) => p.author === found_user._id && p.parentPostId !== null), 
-            likes: posts.filter((p) => p.likes.includes(found_user._id)) 
+            (p.author === found_user._id || p.reposts.includes(found_user._id)) && p.parentPostId === null).sort(byNewest).map(formatProfilePost), replies: posts.filter((p) => p.author === found_user._id && p.parentPostId !== null).sort(byNewest).map(formatProfilePost), 
+            likes: posts.filter((p) => p.likes.includes(found_user._id)).sort(byNewest).map(formatProfilePost) 
         })
 }
 

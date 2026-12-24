@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { useNavigate} from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import api from '../services/api';
 
 const AuthPage = () => {
-    const {users, setUsers, loginUser} = useAuth();
+    const {loginUser} = useAuth();
     const navigate = useNavigate();
 
     const [mode,setMode] = useState('login');
@@ -11,7 +12,7 @@ const AuthPage = () => {
     const [password,setPassword] = useState('');
     const [error, setError] = useState('');
 
-    const handleSubmit= (e) => {
+    const handleSubmit= async (e) => {
         e.preventDefault();
         const cleanUsername= username.trim();
 
@@ -24,30 +25,24 @@ const AuthPage = () => {
 
         if(mode==='login') {
 
-            const user_find= users.find((u)=> (u.username.toLowerCase()===cleanUsername.toLowerCase() || u.handle.toLowerCase()===cleanUsername.toLowerCase()) && u.password===password);
-            
-            if(!user_find) {
-                setError('Invalid Username or Password');
-                return ;
+            try {
+                const user = await api.login({ username: cleanUsername, password });
+                loginUser(user);
+                navigate(user.onboarded ? '/' : '/onboarding');
             }
-            else {
-                loginUser(user_find);
-                navigate(user_find.onboarded? '/' : '/onboarding');
+            catch (err) {
+                setError(err.message);
             }
         }
 
-        else if(mode==='signup') {
-            const does_user_exist = users.some((u)=> u.username.toLowerCase()===cleanUsername.toLowerCase());
-
-            if(does_user_exist) {
-                setError('Username already taken');
-                return;
-            }
-            else {
-                const newUser= {_id: 'u_' + Date.now(), username: cleanUsername, password, handle: cleanUsername.toLowerCase(), name: '', bio: '', followers: [], following: [], onboarded: false, isAI: false, createdAt: new Date().toISOString()};
-                setUsers((prev)=> [...prev,newUser]);
+        if(mode==='signup') {
+            try {
+                const newUser = await api.signup({ username: cleanUsername, password });
                 loginUser(newUser);
                 navigate('/onboarding');
+            } 
+            catch (err) {
+                setError(err.message);
             }
         }
     }

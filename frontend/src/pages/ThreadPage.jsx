@@ -1,54 +1,76 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import PostCard from "../components/PostCard";
 import PostComposer from "../components/PostComposer";
+import api from "../services/api";
 
 function ThreadPage() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { posts, setPosts, currentUser, togglePostField, deletePost } =
-    useAuth();
+  const [main_post, setMainPost] = useState(null);
+  const [post_replies, setReplies] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const fetchedIdRef = useRef(null);
 
   useEffect(() => {
-    setPosts((prev) =>
-      prev.map((p) => (p._id === id ? { ...p, views: p.views + 1 } : p)),
-    );
-  }, [id, setPosts]);
+    if (fetchedIdRef.current === id) return;
+    fetchedIdRef.current = id;
+    setLoading(true);
+    api
+      .getPostThread(id)
+      .then((d) => {
+        setMainPost(d.post);
+        setReplies(d.replies);
+      })
+      .catch(() => setMainPost(null))
+      .finally(() => setLoading(false));
+  }, [id]);
 
-  const main_post = posts.find((p) => p._id === id);
+  if (loading) {
+    return <p>Loading...</p>;
+  }
 
   if (!main_post) {
     return <p> Post not Found</p>;
   }
 
-  const post_replies = posts
-    .filter((p) => p.parentPostId === id)
-    .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+  const handleReply = async (text) => {
+    const new_reply = await api.createReply(id, { content: text });
+    setReplies((prev) => [...prev, new_reply]);
+    setMainPost((prev) =>
+      prev ? { ...prev, reply_count: (prev.reply_count ?? 0) + 1 } : prev,
+    );
+  };
 
-  const handleReply = (text) => {
-    const hashTags = text.match(/#([a-zA-Z0-9_]+)/g) || [];
-    const cleanedHashTags = hashTags.map((t) => t.slice(1).toLowerCase());
-    const mentions = text.match(/@([a-zA-Z0-9_]+)/g) || [];
-    const cleanedMentions = mentions.map((m) => m.slice(1).toLowerCase());
+  const handleToggle = async (postId, field) => {
+    try {
+      let updated;
+      if (field === "likes") updated = await api.toggleLike(postId);
+      else if (field === "reposts") updated = await api.toggleRepost(postId);
+      else if (field === "bookmarks") updated = await api.toggleBookmark(postId);
+      if (!updated) return;
+      if (main_post._id === updated._id) setMainPost(updated);
+      setReplies((prev) => prev.map((r) => (r._id === updated._id ? updated : r)));
+    } catch {
+      return;
+    }
+  };
 
-    const new_reply = {
-      _id: "p_" + Date.now(),
-      author: currentUser._id,
-      content: text,
-      parentPostId: id,
-      repostOf: null,
-      likes: [],
-      reposts: [],
-      bookmarks: [],
-      views: 0,
-      aiMeta: null,
-      createdAt: new Date().toISOString(),
-      hashtags: cleanedHashTags,
-      mentions: cleanedMentions,
-    };
-
-    setPosts((prev) => [...prev, new_reply]);
+  const handleDelete = async (postId) => {
+    try {
+      await api.deletePost(postId);
+      if (main_post._id === postId) navigate("/");
+      else {
+        setReplies((prev) => prev.filter((r) => r._id !== postId));
+        setMainPost((prev) =>
+          prev
+            ? { ...prev, reply_count: Math.max(0, (prev.reply_count ?? 1) - 1) }
+            : prev,
+        );
+      }
+    } catch {
+      return;
+    }
   };
 
   return (
@@ -60,10 +82,10 @@ function ThreadPage() {
         key={main_post._id}
         post={main_post}
         replyCount={post_replies.length}
-        onLike={(id) => togglePostField(id, "likes")}
-        onRepost={(id) => togglePostField(id, "reposts")}
-        onBookmark={(id) => togglePostField(id, "bookmarks")}
-        onDelete={deletePost}
+        onLike={(pid) => handleToggle(pid, "likes")}
+        onRepost={(pid) => handleToggle(pid, "reposts")}
+        onBookmark={(pid) => handleToggle(pid, "bookmarks")}
+        onDelete={handleDelete}
       />
       <PostComposer
         placeholder="Post your reply"
@@ -74,11 +96,10 @@ function ThreadPage() {
         <PostCard
           key={r._id}
           post={r}
-          replyCount={posts.filter((r_) => r_.parentPostId === r_._id).length}
-          onLike={(id) => togglePostField(id, "likes")}
-          onRepost={(id) => togglePostField(id, "reposts")}
-          onBookmark={(id) => togglePostField(id, "bookmarks")}
-          onDelete={deletePost}
+          onLike={(pid) => handleToggle(pid, "likes")}
+          onRepost={(pid) => handleToggle(pid, "reposts")}
+          onBookmark={(pid) => handleToggle(pid, "bookmarks")}
+          onDelete={handleDelete}
         />
       ))}
     </div>

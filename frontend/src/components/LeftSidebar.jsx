@@ -1,11 +1,10 @@
-import { Link,useNavigate, useLocation } from "react-router-dom";
+import { Link,useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import UserAvatar from "./UserAvatar";
 
 function LeftSidebar () {
     const {currentUser, logoutUser} = useAuth();
     const navigate= useNavigate();
-    const location = useLocation();
 
     return (
         <>

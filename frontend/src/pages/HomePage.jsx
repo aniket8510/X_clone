@@ -1,63 +1,60 @@
-import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import PostComposer from "../components/PostComposer";
 import PostCard from "../components/PostCard";
-
+import api from "../services/api";
+import { useEffect } from "react";
 
 function HomePage () {
-    const {currentUser, posts, setPosts} = useAuth();
     const [activeTab,setActiveTab] = useState('foryou');
+    const [feedPosts, setFeedPosts] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [error, setError] = useState('');
 
-    let feedPosts = posts.filter((p)=> p.parentPostId===null);
-    if(activeTab==='following') {
-        const filterFeedPosts= feedPosts.filter((p)=>p.author===currentUser._id || currentUser.following.includes(p.author));
-        feedPosts = filterFeedPosts;
+    useEffect(() => {
+  async function load() {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await api.getFeed(activeTab);
+      setFeedPosts(data);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
     }
-    feedPosts.sort((a,b)=> new Date(b.createdAt)- new Date(a.createdAt));
+  }
+  load();
+}, [activeTab]);
 
-    function handleCreatePost (text) {
+    async function handleCreatePost (text) {
 
-        const hashTags= text.match(/#([a-zA-Z0-9_]+)/g) || [];
-        const cleanedHashTags= hashTags.map((t)=>t.slice(1).toLowerCase())
-        const mentions= text.match(/@([a-zA-Z0-9_]+)/g) || [];
-        const cleanedMentions= mentions.map((m)=>m.slice(1).toLowerCase());
+       const created = await api.createPost({ content: text })
 
-        const new_post = {
-            _id: 'p_' + Date.now(),
-            author: currentUser._id,
-            content: text,
-            parentPostId: null,
-            repostOf: null,
-            likes : [],
-            reposts: [],
-            bookmarks: [],
-            views: 0,
-            aiMeta: null,
-            createdAt: new Date().toISOString(),
-            hashtags: cleanedHashTags,
-            mentions: cleanedMentions,
-        };
-
-        setPosts((prev)=>[new_post, ...prev]);
+        setFeedPosts((prev) => [created, ...prev]);
 
     };
 
-    function toggleArrayField(postId,field) {
-        setPosts((prev)=> prev.map((p)=> {
-            if(p._id!==postId)
-                return p;
-            else {
-                const alreadyIn= p[field].includes(currentUser._id);
-                const updated= alreadyIn? p[field].filter((id)=> id!==currentUser._id) : [...p[field], currentUser._id];
-                return {
-                    ...p,[field]: updated
-                };
+    async function toggleArrayField(postId,field) {
+        try {
+            let updated;
+            if(field==='likes') updated = await api.toggleLike(postId);
+            else if(field==='reposts') updated = await api.toggleRepost(postId);
+            else if(field==='bookmarks') updated = await api.toggleBookmark(postId);
+            if(updated) {
+                setFeedPosts((prev)=> prev.map((p)=> p._id===updated._id ? updated : p));
             }
-        }))
+        } catch(err) {
+            setError(err.message);
+        }
     }
 
-    function handleDelete(postId) {
-        setPosts((prev)=> prev.filter((p)=>p._id!==postId));
+    async function handleDelete(postId) {
+        try {
+            await api.deletePost(postId);
+            setFeedPosts((prev)=> prev.filter((p)=>p._id!==postId));
+        } catch(err) {
+            setError(err.message);
+        }
     }
 
     return (
@@ -69,15 +66,17 @@ function HomePage () {
                     For you
                 </button>
                 <button type= "button" onClick={()=>setActiveTab('following')}style={{ flex: 1, border: 'none', background: 'transparent',
-                     padding: '14px', fontWeight: activeTab === 'foryou' ? 'bold' : 'normal', 
+                     padding: '14px', fontWeight: activeTab === 'following' ? 'bold' : 'normal', 
                      borderBottom: activeTab === 'following' ? '3px solid #1D9BF0' : '3px solid transparent' }}>
                     Following
                 </button>
             </div>
             <PostComposer onPostSubmit={handleCreatePost}/>
+            {error && <p className="error-text">{error}</p>}
+            {loading && <p>Loading...</p>}
             <div>
-                {feedPosts.length===0 && <p> No posts yet. Follow someone or write your own first post!!</p>}
-                {feedPosts.map((post) => (<PostCard key={post._id} post={post} replyCount={posts.filter((r) => r.parentPostId === post._id).length} 
+                {!loading && feedPosts.length===0 && <p> No posts yet. Follow someone or write your own first post!!</p>}
+                {feedPosts.map((post) => (<PostCard key={post._id} post={post} 
                 onLike={(id) => toggleArrayField(id, 'likes')} 
                 onRepost={(id) => toggleArrayField(id, 'reposts')} onBookmark={(id) => toggleArrayField(id, 'bookmarks')} 
                 onDelete={handleDelete} />))}

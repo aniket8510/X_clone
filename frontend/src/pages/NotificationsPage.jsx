@@ -1,12 +1,15 @@
+import { useEffect, useState } from "react";
 import UserAvatar from "../components/UserAvatar";
-import { useAuth } from "../context/AuthContext";
 import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 
 function NotificationsPage() {
-    const {notifications,users,currentUser} = useAuth();
-    const navigate= useNavigate();
+    const navigate = useNavigate();
+    const [filtered_notifications, setNotifications] = useState([]);
 
-    const filtered_notifications= notifications.filter((n)=>n.recipient===currentUser._id);
+    useEffect(() => {
+        api.getNotifications().then(setNotifications).catch(() => {});
+    }, []);
 
     function getMessage(type) {
         if(type ==='like') {
@@ -42,7 +45,7 @@ function NotificationsPage() {
     else {     
         return (<div id="notify"> <h2>Notifications</h2> {
          filtered_notifications.map((n)=> {
-            const actor = users.find((u)=> u._id===n.actor);
+            const actor = n.actor;
 
             if(!actor) {
                 return null;
