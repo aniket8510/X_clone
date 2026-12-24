@@ -38,10 +38,17 @@ function getFeed(req,res) {
     let list= posts.filter((p)=>p.parentPostId===null);
 
     if(req.query.tab==='ai') {
-        list= posts.filter((p)=>p.aiMeta!==null || users.find((u)=>u._id===p.author)?.isAI);
+        list= posts.filter((p)=> {
+            const author = users.find((u)=>u._id===p.author);
+            return p.aiMeta!==null || Boolean(author && author.isAI);
+        });
     }
     else if(req.query.tab==='following') {
-        list= list.filter((p)=>p.author===req.currentUser._id || req.currentUser.following.includes(p.author) || p.reposts.some((id)=>id===req.currentUser._id || req.currentUser.following.includes(id)));
+        list= list.filter((p)=> {
+            const byFollowed = p.author===req.currentUser._id || req.currentUser.following.includes(p.author);
+            const repostedByFollowed = p.reposts.some((id)=>id===req.currentUser._id || req.currentUser.following.includes(id));
+            return byFollowed || repostedByFollowed;
+        });
     }
 
         list.sort((a,b)=> new Date(b.createdAt)- new Date(a.createdAt));
@@ -76,9 +83,11 @@ function createPost(req,res) {
 
             posts.push(new_post);
 
-        for(const mention of new Set(mentions)) {
+        const notified = [];
+        for(const mention of mentions) {
             const mentioned_user = users.find((u)=>u.handle.toLowerCase()===mention);
-            if(mentioned_user && mentioned_user._id!==req.currentUser._id) {
+            if(mentioned_user && mentioned_user._id!==req.currentUser._id && !notified.includes(mentioned_user._id)) {
+                notified.push(mentioned_user._id);
                 notifications.push({_id: makeId('notif'), recipient: mentioned_user._id, actor: req.currentUser._id, type: 'mention', post: new_post._id, read: false, createdAt: new Date().toISOString()});
             }
         }
@@ -160,9 +169,11 @@ function createReply(req,res) {
             notifications.push({_id: makeId('notif'), recipient: parent.author, actor: req.currentUser._id, type: 'reply', post: new_post._id, read: false, createdAt: new Date().toISOString()});
         }    
 
-        for(const mention of new Set(mentions)) {
+        const notified = [];
+        for(const mention of mentions) {
             const mentioned_user = users.find((u)=>u.handle.toLowerCase()===mention);
-            if(mentioned_user && mentioned_user._id!==req.currentUser._id && mentioned_user._id!==parent.author) {
+            if(mentioned_user && mentioned_user._id!==req.currentUser._id && mentioned_user._id!==parent.author && !notified.includes(mentioned_user._id)) {
+                notified.push(mentioned_user._id);
                 notifications.push({_id: makeId('notif'), recipient: mentioned_user._id, actor: req.currentUser._id, type: 'mention', post: new_post._id, read: false, createdAt: new Date().toISOString()});
             }
         }

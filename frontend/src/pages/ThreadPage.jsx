@@ -37,9 +37,7 @@ function ThreadPage() {
   const handleReply = async (text) => {
     const new_reply = await api.createReply(id, { content: text });
     setReplies((prev) => [...prev, new_reply]);
-    setMainPost((prev) =>
-      prev ? { ...prev, reply_count: (prev.reply_count ?? 0) + 1 } : prev,
-    );
+    setMainPost({ ...main_post, reply_count: post_replies.length + 1 });
   };
 
   const handleToggle = async (postId, field) => {
@@ -62,11 +60,7 @@ function ThreadPage() {
       if (main_post._id === postId) navigate("/");
       else {
         setReplies((prev) => prev.filter((r) => r._id !== postId));
-        setMainPost((prev) =>
-          prev
-            ? { ...prev, reply_count: Math.max(0, (prev.reply_count ?? 1) - 1) }
-            : prev,
-        );
+        setMainPost({ ...main_post, reply_count: post_replies.length - 1 });
       }
     } catch {
       return;

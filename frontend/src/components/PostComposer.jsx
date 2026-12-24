@@ -21,6 +21,10 @@ function PostComposer ({placeholder= "What's happening?", buttonLabel='Post', on
             return;
         }
 
+        if(!window.confirm('Are you sure you want to post this?')) {
+            return;
+        }
+
         try {
             setSubmitting(true);
             await onPostSubmit(text.trim());
@@ -38,15 +42,16 @@ function PostComposer ({placeholder= "What's happening?", buttonLabel='Post', on
     }
 
     return (
-        <form onSubmit={handleSubmit} >
-          {remaining<=20 && <span style={{color:'#FF0000'}}>{remaining}</span> }
-          {remaining>20 && <span style={{color:'#000000'}}>{remaining}</span> }
+        <form onSubmit={handleSubmit} className="post-composer">
             <textarea value={text} onChange={(e)=>setText(e.target.value)} maxLength={280} placeholder={placeholder}>
             </textarea>
             {error && <p className="error-text"> {error} </p>}
-            <button type="submit" disabled={!text.trim() || remaining < 0 || submitting} style= {{backgroundColor:'#1D9BF0',color:'#FFFFFF'}}>
-                {buttonLabel}
-            </button>
+            <div className="composer-footer">
+                <span className={remaining <= 20 ? 'char-count char-count-warn' : 'char-count'}>{remaining}</span>
+                <button type="submit" disabled={!text.trim() || remaining < 0 || submitting} style= {{backgroundColor:'#1D9BF0',color:'#FFFFFF'}}>
+                    {buttonLabel}
+                </button>
+            </div>
         </form>
     );
 }

@@ -77,6 +77,10 @@ function ProfilePage() {
             return;
         }
 
+        if(!window.confirm('Are you sure you want to update your profile?')) {
+            return;
+        }
+
         try {
             const updated = await api.updateProfile({ name: editname.trim(), bio: editbio.trim() });
             updateCurrentUser(updated);
@@ -86,7 +90,6 @@ function ProfilePage() {
         } catch {
             return;
         }
-
     }
 
     const handleTogglePost = async (postId, field) => {

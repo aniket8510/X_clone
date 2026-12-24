@@ -25,7 +25,7 @@ const users= [
 {
     _id:'_grok',
     username: 'grok_X',
-    password: hashPassword('grok_X'),
+    password: hashPassword('grok1'),
     handle: 'grok',
     name: 'Grok Ai',
     bio: 'Hello I\'m Grok AI',

@@ -19,10 +19,8 @@ function ExplorePage() {
   if (q !== prevQ) {
     setprevQ(q);
     setQuery(q);
-    if (!q.trim().toLowerCase().replace(/^[@#]/, "")) {
-      setMatchedUsers([]);
-      setMatchedPosts([]);
-    }
+    setMatchedUsers([]);
+    setMatchedPosts([]);
   }
 
   const handleSearch = (e) => {

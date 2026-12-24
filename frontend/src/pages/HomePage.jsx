@@ -75,7 +75,7 @@ function HomePage () {
             {error && <p className="error-text">{error}</p>}
             {loading && <p>Loading...</p>}
             <div>
-                {!loading && feedPosts.length===0 && <p> No posts yet. Follow someone or write your own first post!!</p>}
+                {!loading && feedPosts.length===0 && <p className="empty-feed">No posts yet. Follow someone or write your own first post.</p>}
                 {feedPosts.map((post) => (<PostCard key={post._id} post={post} 
                 onLike={(id) => toggleArrayField(id, 'likes')} 
                 onRepost={(id) => toggleArrayField(id, 'reposts')} onBookmark={(id) => toggleArrayField(id, 'bookmarks')} 

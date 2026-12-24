@@ -413,6 +413,52 @@
   font-size: 14px;
 }
 
+.center-feed form.post-composer {
+  gap: 10px;
+  padding: 14px 16px 12px;
+}
+
+.center-feed form.post-composer textarea {
+  border: none;
+  border-radius: 0;
+  padding: 6px 0;
+  min-height: 76px;
+  font-size: 18px;
+  resize: none;
+}
+
+.center-feed form.post-composer textarea:focus {
+  border-color: transparent;
+}
+
+.composer-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #eff3f4;
+}
+
+.char-count {
+  font-size: 13px;
+  color: #536471;
+}
+
+.char-count-warn {
+  color: #f4212e;
+  font-weight: 600;
+}
+
+.empty-feed {
+  margin: 0;
+  padding: 40px 24px;
+  text-align: center;
+  color: #536471;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
 .auth-card {
   max-width: 420px;
   margin: 60px auto;

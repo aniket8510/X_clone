@@ -18,7 +18,6 @@ function LeftSidebar () {
     }, [location.pathname, currentUser._id]);
 
     return (
-        <>
         <aside className="left-sidebar">
              <Link to="/"><i className="fa-brands fa-x-twitter"></i></Link>
             <nav>
@@ -42,13 +41,17 @@ function LeftSidebar () {
                         <strong>{currentUser.name}</strong>
                         <span>@{currentUser.handle}</span>
                     </div>
-                    <button type="button" onClick={()=>{logoutUser(); navigate('/auth')}}>
+                    <button type="button" onClick={()=> {
+                        if (window.confirm('Are you sure you want to log out?')) {
+                            logoutUser();
+                            navigate('/auth');
+                        }
+                    }}>
                         Log out
                     </button>
                 </div>
             </div>
         </aside>
-        </>
     );
 }
 

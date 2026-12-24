@@ -12,14 +12,10 @@ const PostCard = ({
 }) => {
   const { users, currentUser } = useAuth();
   const navigate = useNavigate();
-  const author =
-    post.author && typeof post.author === "object"
-      ? post.author
-      : users.find((u) => u._id === post.author);
-  const authorId =
-    post.author && typeof post.author === "object"
-      ? post.author._id
-      : post.author;
+  let author = post.author;
+  if (typeof author === "string") {
+    author = users.find((u) => u._id === post.author);
+  }
 
   if (!author) {
     return null;
@@ -88,12 +84,14 @@ const PostCard = ({
             {post.aiMeta.provider} · {post.aiMeta.model}
           </span>
         )}
-        {currentUser && authorId === currentUser._id && (
+        {currentUser && author._id === currentUser._id && (
           <button
             type="button"
             onClick={(e) => {
               e.stopPropagation();
-              onDelete(post._id);
+              if (window.confirm("Are you sure you want to delete this post?")) {
+                onDelete(post._id);
+              }
             }}
           >
             Delete
@@ -102,7 +100,7 @@ const PostCard = ({
       </div>
       <p>{renderContent(post.content)}</p>
       <div style={{ display: "flex", justifyContent: "space-between" }}>
-        <span>Reply {post.reply_count ?? replyCount}</span>
+        <span>Reply {post.reply_count !== undefined ? post.reply_count : replyCount}</span>
         {post.reposts.includes(currentUser?._id) && (
           <button
             type="button"

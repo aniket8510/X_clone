@@ -72,10 +72,27 @@ function getProfile(req,res) {
 
         const byNewest = (a,b) => new Date(b.createdAt) - new Date(a.createdAt);
 
-        return res.json({ user: toSafeUser(found_user), posts: posts.filter((p) => 
-            (p.author === found_user._id || p.reposts.includes(found_user._id)) && p.parentPostId === null).sort(byNewest).map(formatProfilePost), replies: posts.filter((p) => p.author === found_user._id && p.parentPostId !== null).sort(byNewest).map(formatProfilePost), 
-            likes: posts.filter((p) => p.likes.includes(found_user._id)).sort(byNewest).map(formatProfilePost) 
-        })
+        const user_posts = posts
+            .filter((p) => (p.author === found_user._id || p.reposts.includes(found_user._id)) && p.parentPostId === null)
+            .sort(byNewest)
+            .map(formatProfilePost);
+
+        const user_replies = posts
+            .filter((p) => p.author === found_user._id && p.parentPostId !== null)
+            .sort(byNewest)
+            .map(formatProfilePost);
+
+        const user_likes = posts
+            .filter((p) => p.likes.includes(found_user._id))
+            .sort(byNewest)
+            .map(formatProfilePost);
+
+        return res.json({
+            user: toSafeUser(found_user),
+            posts: user_posts,
+            replies: user_replies,
+            likes: user_likes,
+        });
 }
 
 function toggleFollow(req,res) {

@@ -9,8 +9,10 @@ const request= async (path,options={}) => {
         saved_user=null;
     }
 
-    const headers = { 'Content-Type': 'application/json',
-        ...(saved_user?._id ? { 'x-user-id': saved_user._id } : {}), ...options.headers };
+    const headers = { 'Content-Type': 'application/json' };
+    if (saved_user && saved_user._id) {
+        headers['x-user-id'] = saved_user._id;
+    }
     
     const res = await fetch(BASE_URL + path, { ...options, headers });
     const data= await res.json();
