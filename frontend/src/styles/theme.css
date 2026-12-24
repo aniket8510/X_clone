@@ -3,6 +3,7 @@ body {
   background-color: #ffffff;
   font-family: sans-serif;
   color: #0f1419;
+  overflow-x: clip;
 }
 
 * {

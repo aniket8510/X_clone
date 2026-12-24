@@ -120,18 +120,27 @@ function ProfilePage() {
 
     return (
         <div>
-        <UserAvatar size={72} name={profile_user.name} handle={profile_user.handle} isAI={profile_user.isAI} />
-        <span>{profile_user.name}</span>
-        <span>@{profile_user.handle}</span>
-        <span> {profile_user.bio}</span>
-        <span>{new Date(profile_user.createdAt).toLocaleDateString()}</span>
-        <span>{profile_user.following.length} Following </span>
-        <span>{profile_user.followers.length} Followers </span>
-            {is_own && <button type = "button" onClick={() => { setEditName(profile_user.name); 
+        <div className="profile-banner"></div>
+        <div className="profile-top-row">
+            <div className="profile-avatar-wrap">
+                <UserAvatar size={88} name={profile_user.name} handle={profile_user.handle} isAI={profile_user.isAI} />
+            </div>
+            {is_own && <button type="button" className="profile-action-btn" onClick={() => { setEditName(profile_user.name); 
                 setEditBio(profile_user.bio); 
-                setEditing(true); }}> Edit Profile
+                setEditing(true); }}>Edit Profile
             </button>}
-            {!is_own && <button type="button" onClick={handleToggleFollow}>{is_following ? 'Following' : 'Follow'}</button>}
+            {!is_own && <button type="button" className={is_following ? "profile-action-btn" : "profile-follow-btn"} onClick={handleToggleFollow}>{is_following ? 'Following' : 'Follow'}</button>}
+        </div>
+        <div className="profile-info">
+            <strong className="profile-name">{profile_user.name}</strong>
+            <span className="profile-handle">@{profile_user.handle}</span>
+            {profile_user.bio && <p className="profile-bio">{profile_user.bio}</p>}
+            <span className="profile-joined">Joined {new Date(profile_user.createdAt).toLocaleDateString()}</span>
+            <div className="profile-stats">
+                <span><strong>{profile_user.following.length}</strong> Following</span>
+                <span><strong>{profile_user.followers.length}</strong> Followers</span>
+            </div>
+        </div>
             {editing && (<form onSubmit={handleSaveProfile}>
                 <input type="text" value={editname} onChange={(e)=>setEditName(e.target.value)} placeholder="Display name"/>
                 <textarea value={editbio} onChange={(e)=>setEditBio(e.target.value)} placeholder="Bio"/>

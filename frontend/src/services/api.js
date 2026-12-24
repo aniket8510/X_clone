@@ -48,5 +48,6 @@ const createReply = (id, body) => request('/posts/' + id + '/reply', { method: '
 const searchAll = (q) => request('/search?q=' + encodeURIComponent(q));
 const getTrends = () => request('/trends');
 const getNotifications = () => request('/notifications');
+const markNotificationsRead = () => request('/notifications/read', { method: 'POST' });
 
-export default {signup, login, getMe, getSuggestions, completeOnboarding, updateProfile, getProfile, toggleFollow, getFeed, getBookmarks, createPost, getPostThread, deletePost, toggleLike, toggleRepost, toggleBookmark, createReply, searchAll, getTrends, getNotifications};
+export default {signup, login, getMe, getSuggestions, completeOnboarding, updateProfile, getProfile, toggleFollow, getFeed, getBookmarks, createPost, getPostThread, deletePost, toggleLike, toggleRepost, toggleBookmark, createReply, searchAll, getTrends, getNotifications, markNotificationsRead};

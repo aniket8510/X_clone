@@ -8,25 +8,45 @@ function NotificationsPage() {
     const [filtered_notifications, setNotifications] = useState([]);
 
     useEffect(() => {
-        api.getNotifications().then(setNotifications).catch(() => {});
+        api.getNotifications()
+            .then((list) => {
+                setNotifications(list);
+                if (list.some((n) => !n.read)) {
+                    api.markNotificationsRead().catch(() => {});
+                }
+            })
+            .catch(() => {});
     }, []);
 
     function getMessage(type) {
         if(type ==='like') {
-             return <p>Liked your post</p>;
+             return 'liked your post';
         }
         else if(type==='repost') {
-            return <p>Reposted your post</p>;
+            return 'reposted your post';
         }
         else if(type==='follow') {
-            return <p>Followed you</p>;
+            return 'followed you';
         }
         else if(type==='reply') {
-            return <p>Replied to your post</p>;
+            return 'replied to your post';
         }
         else if(type==='grok') {
-            return <p>Replied in your thread</p>;
-        }        
+            return 'replied in your thread';
+        }
+        else if(type==='mention') {
+            return 'mentioned you in a post';
+        }
+    }
+
+    function getIcon(type) {
+        if(type === 'like') return <i className="fa-solid fa-heart" style={{color: '#f91880'}}></i>;
+        if(type === 'repost') return <i className="fa-solid fa-retweet" style={{color: '#00ba7c'}}></i>;
+        if(type === 'follow') return <i className="fa-solid fa-user" style={{color: '#1d9bf0'}}></i>;
+        if(type === 'reply') return <i className="fa-solid fa-comment" style={{color: '#1d9bf0'}}></i>;
+        if(type === 'grok') return <i className="fa-solid fa-bolt" style={{color: '#0f1419'}}></i>;
+        if(type === 'mention') return <i className="fa-solid fa-at" style={{color: '#1d9bf0'}}></i>;
+        return null;
     }
 
     if(filtered_notifications.length===0) {
@@ -52,13 +72,15 @@ function NotificationsPage() {
             }
 
             else {
-                return (<div key={n._id} onClick={()=> {
+                return (<div key={n._id} className={n.read ? 'notif-row' : 'notif-row notif-unread'} onClick={()=> {
                     navigate(n.post? '/post/'+n.post: '/profile/'+actor.handle)}}>
-                    <div>
-                    <UserAvatar name= {actor.name} handle= {actor.handle} isAI= {actor.isAI}/>
-                    <strong> {actor.name} </strong>
-                    {getMessage(n.type)}
-                    {new Date(n.createdAt).toLocaleDateString()}
+                    <div className="notif-icon">{getIcon(n.type)}</div>
+                    <div className="notif-content">
+                        <UserAvatar size={36} name= {actor.name} handle= {actor.handle} isAI= {actor.isAI}/>
+                        <div className="notif-text">
+                            <strong>{actor.name}</strong> {getMessage(n.type)}
+                        </div>
+                        <span className="notif-date">{new Date(n.createdAt).toLocaleDateString()}</span>
                     </div>
          </div>);
             }

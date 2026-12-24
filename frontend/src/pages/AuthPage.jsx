@@ -61,9 +61,12 @@ const AuthPage = () => {
         {mode==='login'? 'Log In':'Sign Up'}
         </button>
         </form>
-        <button type="button" onClick={()=> {setMode(mode==='login'? 'signup': 'login'); setError(''); }}>
-        {mode==='login'? 'Sign Up': 'Log In'}
-        </button>
+        <p>
+        {mode==='login'? 'Not a user? ' : 'Already have an account? '}
+        <span onClick={()=> {setMode(mode==='login'? 'signup': 'login'); setError(''); }} style={{color:'#1D9BF0', cursor:'pointer'}}>
+        {mode==='login'? 'Sign up now': 'Log in'}
+        </span>
+        </p>
         </div>
     );
 }

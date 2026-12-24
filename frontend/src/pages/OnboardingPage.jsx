@@ -70,6 +70,7 @@ export const OnboardingPage = () => {
       }}
     >
       <form onSubmit={handleFinish}>
+        <i className="fa-brands fa-x-twitter" style={{ fontSize: "30px", textAlign: "center" }}></i>
         <label>Name</label>
         <input
           type="text"
@@ -88,6 +89,7 @@ export const OnboardingPage = () => {
           onChange={(e) => setBio(e.target.value)}
         ></textarea>
         {error && <p className="error-text"> {error} </p>}
+        <h3>Follow Suggestions</h3>
         {suggestions.map((u) => (
           <div className="suggestion-row" key={u._id}>
             <UserAvatar name={u.name} handle={u.handle} isAI={u.isAI} />

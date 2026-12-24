@@ -76,6 +76,13 @@ function createPost(req,res) {
 
             posts.push(new_post);
 
+        for(const mention of new Set(mentions)) {
+            const mentioned_user = users.find((u)=>u.handle.toLowerCase()===mention);
+            if(mentioned_user && mentioned_user._id!==req.currentUser._id) {
+                notifications.push({_id: makeId('notif'), recipient: mentioned_user._id, actor: req.currentUser._id, type: 'mention', post: new_post._id, read: false, createdAt: new Date().toISOString()});
+            }
+        }
+
         return res.status(201).json(formatPost(new_post));
 }
 
@@ -152,6 +159,13 @@ function createReply(req,res) {
         if(parent.author!==req.currentUser._id) {
             notifications.push({_id: makeId('notif'), recipient: parent.author, actor: req.currentUser._id, type: 'reply', post: new_post._id, read: false, createdAt: new Date().toISOString()});
         }    
+
+        for(const mention of new Set(mentions)) {
+            const mentioned_user = users.find((u)=>u.handle.toLowerCase()===mention);
+            if(mentioned_user && mentioned_user._id!==req.currentUser._id && mentioned_user._id!==parent.author) {
+                notifications.push({_id: makeId('notif'), recipient: mentioned_user._id, actor: req.currentUser._id, type: 'mention', post: new_post._id, read: false, createdAt: new Date().toISOString()});
+            }
+        }
     
         return res.status(201).json(formatPost(new_post));
 }

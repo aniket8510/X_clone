@@ -121,10 +121,14 @@ function ExplorePage() {
               {matchedUsers.map((u) => (
                 <div
                   key={u._id}
+                  className="explore-user-row"
                   onClick={() => navigate("/profile/" + u.handle)}
                 >
                   <UserAvatar name={u.name} handle={u.handle} isAI={u.isAI} />
-                  {u.name} @{u.handle}
+                  <div className="explore-user-info">
+                    <strong>{u.name}</strong>
+                    <span>@{u.handle}</span>
+                  </div>
                 </div>
               ))}
             </div>

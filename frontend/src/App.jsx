@@ -1,4 +1,5 @@
-import { Routes, Route, Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AuthPage from "./pages/AuthPage";
@@ -13,6 +14,25 @@ import ExplorePage from "./pages/ExplorePage";
 import ProfilePage from "./pages/ProfilePage";
 
 function App() {
+  const location = useLocation();
+
+  useEffect(() => {
+    const path = location.pathname;
+    if (path === "/auth") document.title = "X. It’s what’s happening / X";
+    else if (path === "/onboarding") document.title = "Set up your profile / X";
+    else if (path === "/") document.title = "Home / X";
+    else if (path === "/explore") document.title = "Explore / X";
+    else if (path === "/notifications") document.title = "Notifications / X";
+    else if (path === "/grok") document.title = "Grok / X";
+    else if (path === "/bookmarks") document.title = "Bookmarks / X";
+    else if (path.startsWith("/post/")) document.title = "Post / X";
+    else if (path.startsWith("/profile/")) {
+      document.title = "@" + path.slice(9) + " / X";
+    } else {
+      document.title = "X. It’s what’s happening / X";
+    }
+  }, [location.pathname]);
+
   return (
     <AuthProvider>
       <Routes>

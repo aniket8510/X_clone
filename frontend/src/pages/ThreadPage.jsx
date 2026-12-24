@@ -75,9 +75,12 @@ function ThreadPage() {
 
   return (
     <div>
-      <button type="button" onClick={() => navigate(-1)}>
-        Back
-      </button>
+      <div className="thread-header">
+        <button type="button" className="back-btn" onClick={() => navigate(-1)}>
+          <i className="fa-solid fa-arrow-left"></i>
+        </button>
+        <h2>Post</h2>
+      </div>
       <PostCard
         key={main_post._id}
         post={main_post}

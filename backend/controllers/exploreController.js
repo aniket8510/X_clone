@@ -43,4 +43,13 @@ function getNotifications(req,res) {
     }));
 }
 
-module.exports= {search,getTrends,getNotifications};
+function markNotificationsRead(req,res) {
+    for(const n of notifications) {
+        if(n.recipient===req.currentUser._id) {
+            n.read=true;
+        }
+    }
+    return res.json({updated:true});
+}
+
+module.exports= {search,getTrends,getNotifications,markNotificationsRead};
